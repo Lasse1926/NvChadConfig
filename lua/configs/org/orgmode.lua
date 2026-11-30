@@ -144,6 +144,13 @@ function M.setup()
           { type = "tags_todo", match = "/NEXT", org_agenda_overriding_header = "Next actions" },
         },
       },
+      -- Tree drawing/greying lives in configs/org/agenda_tree.lua (keys off the "T_" view id).
+      T = {
+        description = "Todo tree",
+        types = {
+          { type = "tags_todo", match = "/TODO|NEXT", org_agenda_overriding_header = "Todo tree" },
+        },
+      },
     },
   }
 
@@ -152,6 +159,7 @@ function M.setup()
   setup_next_warning()
   setup_next_agenda_parent()
   require("configs.org.todo_deps").setup()
+  require("configs.org.agenda_tree").setup()
   require("configs.org.visuals").setup()
 
   vim.lsp.enable "org"

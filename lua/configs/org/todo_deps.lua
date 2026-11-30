@@ -78,6 +78,8 @@ local function find_blocker(headline)
   return open_ordered_sibling(headline)
 end
 
+M.find_blocker = find_blocker
+
 function M.setup()
   local ok_m, OrgMappings = pcall(require, "orgmode.org.mappings")
   local ok_t, TodoState = pcall(require, "orgmode.objects.todo_state")
