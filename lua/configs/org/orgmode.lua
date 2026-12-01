@@ -36,6 +36,13 @@ local function setup_buffer_keymaps()
         require("configs.org.property_picker").open()
       end, { buffer = ev.buf, desc = "org edit properties" })
 
+      -- TODO inserts that add an inactive date line like capture's %u
+      -- (lua/configs/org/insert.lua). Built-in oit/oiT are disabled in setup().
+      local insert = require "configs.org.insert"
+      vim.keymap.set("n", "<leader>oit", insert.todo, { buffer = ev.buf, desc = "org insert todo (with date)" })
+      vim.keymap.set("n", "<leader>oiT", insert.todo_here, { buffer = ev.buf, desc = "org insert todo here (with date)" })
+      vim.keymap.set("n", "<leader>oic", insert.child, { buffer = ev.buf, desc = "org insert child todo (with date)" })
+
       -- Visual > / <: demote / promote every heading in the selection by one level
       -- (uses orgmode's own >> / << so body indentation is adjusted too).
       local function shift_selected(action)
@@ -137,6 +144,13 @@ function M.setup()
     org_default_notes_file = "~/orgfiles/refile.org",
     org_todo_keywords = { "TODO", "NEXT", "|", "DONE", "CANCELLED" },
     org_capture_templates = require "configs.org.capture",
+    -- Replaced by buffer maps in setup_buffer_keymaps (configs/org/insert.lua).
+    mappings = {
+      org = {
+        org_insert_todo_heading = false,
+        org_insert_todo_heading_respect_content = false,
+      },
+    },
     org_agenda_custom_commands = {
       n = {
         description = "Next actions",
