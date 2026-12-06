@@ -34,6 +34,7 @@ return {
   },
   {
     "aspeddro/pandoc.nvim",
+    ft = "markdown",
     config = function()
       require("configs.pandoc")
     end,
@@ -200,6 +201,25 @@ return {
       config = function()
           require("nvim-surround").setup()
       end
+  },
+
+  -- Default cmp/cmp-buffer word patterns are ASCII-only (\h, \w), so words
+  -- with ä/ö/ü/ß get split ("würde" -> "w", "rde"). \k uses 'iskeyword',
+  -- whose default 192-255 range covers the German umlauts and ß.
+  {
+    "hrsh7th/nvim-cmp",
+    opts = function(_, opts)
+      opts.completion = opts.completion or {}
+      opts.completion.keyword_pattern = [[\k\+]]
+      for _, source in ipairs(opts.sources or {}) do
+        if source.name == "buffer" then
+          source.option = vim.tbl_extend("force", source.option or {}, {
+            keyword_pattern = [[\k\+]],
+          })
+        end
+      end
+      return opts
+    end,
   },
 
   -- Telescope is replaced by fzf-lua. Disabling here overrides NvChad's own
