@@ -3,6 +3,7 @@
 --     NvChad/base46 theme palette (bright text on a faint tint of that color)
 --   * folded headings get a slightly stronger tint so you can tell them apart
 --   * folds don't swallow the blank lines right before the next heading
+--   * [[url][text]] links render as "<icon> text" (web / file / heading icon)
 -- Wired up in: lua/configs/org/orgmode.lua (setup) and after/ftplugin/org.lua (attach)
 -- Markdown (render-markdown) is intentionally NOT changed.
 
@@ -177,6 +178,71 @@ function M.foldtext()
   return chunks
 end
 
+-- ------------------------------------------------------------------ links ---
+-- orgmode conceals "[[url][" and "]]" itself once conceallevel > 0, so
+-- [[https://x.com][text]] shows as "text". We add an icon in front, same
+-- icons as render-markdown (lua/configs/render_markdown.lua). The cursor
+-- line shows the raw link (concealcursor is empty) and gets no icon.
+
+local link_ns = vim.api.nvim_create_namespace "org_link_icons"
+
+local LINK_WEB = "󰖟 "
+local LINK_FILE = "󰈙 "
+local LINK_HEADING = "󰌹 " -- internal links: [[*Heading]], [[#id]], [[id:...]]
+local LINK_DOMAINS = {
+  { "github%.com", "󰊤 " },
+  { "gitlab%.com", "󰮠 " },
+  { "google%.com", "󰊭 " },
+  { "youtube[^.]*%.com", "󰗃 " },
+  { "youtu%.be", "󰗃 " },
+  { "wikipedia%.org", "󰖬 " },
+  { "reddit%.com", "󰑍 " },
+  { "stackoverflow%.com", "󰓌 " },
+  { "linkedin%.com", "󰌻 " },
+  { "discord%.com", "󰙯 " },
+  { "slack%.com", "󰒱 " },
+  { "neovim%.io", " " },
+}
+
+local function link_icon(url)
+  if url:match "^https?:" or url:match "^www%." then
+    for _, d in ipairs(LINK_DOMAINS) do
+      if url:match(d[1]) then
+        return d[2]
+      end
+    end
+    return LINK_WEB
+  end
+  if url:match "^file:" or url:match "^[~./\\]" or url:match "^%a:[/\\]" then
+    return LINK_FILE
+  end
+  return LINK_HEADING
+end
+
+local function render_links(buf)
+  if not vim.api.nvim_buf_is_valid(buf) then
+    return
+  end
+  vim.api.nvim_buf_clear_namespace(buf, link_ns, 0, -1)
+  local cursor_row = vim.api.nvim_get_current_buf() == buf and (vim.fn.line "." - 1) or -1
+  for row, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+    if row - 1 ~= cursor_row and line:find("[[", 1, true) then
+      local init = 1
+      while true do
+        local s, e, url = line:find("%[%[([^%]]+)%]", init)
+        if not s then
+          break
+        end
+        vim.api.nvim_buf_set_extmark(buf, link_ns, row - 1, s - 1, {
+          virt_text = { { link_icon(url), "@org.hyperlink" } },
+          virt_text_pos = "inline",
+        })
+        init = e + 1
+      end
+    end
+  end
+end
+
 -- ------------------------------------------------------------------ setup ---
 
 function M.setup()
@@ -225,6 +291,30 @@ end
 function M.attach()
   vim.opt_local.foldexpr = "v:lua.require'configs.org.visuals'.foldexpr(v:lnum)"
   vim.opt_local.foldtext = "v:lua.require'configs.org.visuals'.foldtext()"
+
+  -- Links: hide brackets/url (orgmode's conceal), raw on the cursor line.
+  vim.opt_local.conceallevel = 2
+  vim.opt_local.concealcursor = ""
+  local buf = vim.api.nvim_get_current_buf()
+  local group = vim.api.nvim_create_augroup("org_link_icons_" .. buf, { clear = true })
+  vim.api.nvim_create_autocmd({ "BufEnter", "TextChanged", "TextChangedI", "CursorMoved", "CursorMovedI" }, {
+    group = group,
+    buffer = buf,
+    callback = function()
+      render_links(buf)
+    end,
+  })
+  vim.api.nvim_create_autocmd("BufLeave", {
+    group = group,
+    buffer = buf,
+    callback = function()
+      -- Not current any more: show the icon on the line the cursor left.
+      vim.schedule(function()
+        render_links(buf)
+      end)
+    end,
+  })
+  render_links(buf)
 end
 
 return M

@@ -142,6 +142,8 @@ function M.setup()
   require("orgmode").setup {
     org_agenda_files = "~/orgfiles/**/*",
     org_default_notes_file = "~/orgfiles/refile.org",
+    -- Open files unfolded; folds still exist (za / zc / <Tab>).
+    org_startup_folded = "showeverything",
     org_todo_keywords = { "TODO", "NEXT", "|", "DONE", "CANCELLED" },
     org_capture_templates = require "configs.org.capture",
     -- Replaced by buffer maps in setup_buffer_keymaps (configs/org/insert.lua).
