@@ -2,8 +2,10 @@ local M = {}
 
 local buf = nil
 
+-- Same size/position NvChad's floating terminal used.
+local float = { row = 0.3, col = 0.25, width = 0.5, height = 0.4, border = "single" }
+
 local function float_opts()
-  local float = require("nvconfig").term.float
   local o = vim.o
   return {
     relative = "editor",
@@ -18,7 +20,7 @@ end
 local function display()
   local win = vim.api.nvim_open_win(buf, true, float_opts())
   vim.bo[buf].buflisted = false
-  vim.bo[buf].ft = "NvTerm_float"
+  vim.bo[buf].ft = "pyrepl"
   vim.wo[win].number = false
   vim.wo[win].relativenumber = false
 end

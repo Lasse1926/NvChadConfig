@@ -113,7 +113,7 @@ function M.setup()
     warn "orgmode internals changed, tree view is off"
     return
   end
-  local deps = require "configs.org.todo_deps"
+  local deps = require "custom.org.todo_deps"
 
   local sort = TodosType._sort
   function TodosType:_sort(todos)

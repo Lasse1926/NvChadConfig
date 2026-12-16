@@ -1,17 +1,27 @@
 -- Org heading visuals:
 --   * per-level heading colors + full-width tinted bars, built from the
---     NvChad/base46 theme palette (bright text on a faint tint of that color)
+--     active colorscheme (bright text on a faint tint of that color)
 --   * folded headings get a slightly stronger tint so you can tell them apart
 --   * folds don't swallow the blank lines right before the next heading
 --   * [[url][text]] links render as "<icon> text" (web / file / heading icon)
--- Wired up in: lua/configs/org/orgmode.lua (setup) and after/ftplugin/org.lua (attach)
+-- Wired up in: lua/custom/org/orgmode.lua (setup) and after/ftplugin/org.lua (attach)
 -- Markdown (render-markdown) is intentionally NOT changed.
 
 local M = {}
 
--- base46 palette key per heading level (levels 7+ reuse the last one).
+-- Palette key per heading level (levels 7+ reuse the last one).
 local LEVEL_COLORS = { "purple", "cyan", "green", "orange", "baby_pink", "nord_blue" }
--- Fallbacks if base46 isn't available (eldritch values).
+-- Each key takes its color from a highlight group of the active colorscheme,
+-- so headings follow theme switches (<leader>th).
+local SOURCE_GROUPS = {
+  purple = { "@keyword", "Keyword", "Statement" },
+  cyan = { "@function", "Function" },
+  green = { "@string", "String" },
+  orange = { "@constant", "Constant", "Number" },
+  baby_pink = { "@type", "Type" },
+  nord_blue = { "Special", "Identifier" },
+}
+-- Fallbacks if a group has no color (eldritch values).
 local FALLBACK = {
   black = "#171928",
   purple = "#A48CF2",
@@ -35,12 +45,21 @@ end
 
 -- ---------------------------------------------------------------- colors ---
 
+local function group_fg(name)
+  local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
+  return hl.fg and string.format("#%06x", hl.fg) or nil
+end
+
 local function palette()
-  local ok, base46 = pcall(require, "base46")
-  local p = ok and base46.get_theme_tb and base46.get_theme_tb "base_30" or nil
   return setmetatable({}, {
     __index = function(_, k)
-      return (p and p[k]) or FALLBACK[k]
+      for _, group in ipairs(SOURCE_GROUPS[k] or {}) do
+        local color = group_fg(group)
+        if color then
+          return color
+        end
+      end
+      return FALLBACK[k]
     end,
   })
 end
@@ -181,7 +200,7 @@ end
 -- ------------------------------------------------------------------ links ---
 -- orgmode conceals "[[url][" and "]]" itself once conceallevel > 0, so
 -- [[https://x.com][text]] shows as "text". We add an icon in front, same
--- icons as render-markdown (lua/configs/render_markdown.lua). The cursor
+-- icons as render-markdown (lua/custom/render_markdown.lua). The cursor
 -- line shows the raw link (concealcursor is empty) and gets no icon.
 
 local link_ns = vim.api.nvim_create_namespace "org_link_icons"
@@ -289,8 +308,8 @@ end
 -- Window-local fold options; called from after/ftplugin/org.lua so it runs
 -- after orgmode's own ftplugin (which sets treesitter folding).
 function M.attach()
-  vim.opt_local.foldexpr = "v:lua.require'configs.org.visuals'.foldexpr(v:lnum)"
-  vim.opt_local.foldtext = "v:lua.require'configs.org.visuals'.foldtext()"
+  vim.opt_local.foldexpr = "v:lua.require'custom.org.visuals'.foldexpr(v:lnum)"
+  vim.opt_local.foldtext = "v:lua.require'custom.org.visuals'.foldtext()"
 
   -- Links: hide brackets/url (orgmode's conceal), raw on the cursor line.
   vim.opt_local.conceallevel = 2

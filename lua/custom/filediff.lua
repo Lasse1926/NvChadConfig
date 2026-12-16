@@ -7,7 +7,7 @@
 local M = {}
 
 function M.pick_and_diff()
-  -- Covers nvim-tree (nofile), terminals/:PyRepl, help and quickfix in one
+  -- Covers explorer/oil-like special buffers, terminals/:PyRepl, help and quickfix in one
   -- check. Done before opening the picker so a pick isn't wasted.
   if vim.bo.buftype ~= "" then
     vim.notify("Diff: not available for this buffer type", vim.log.levels.WARN)

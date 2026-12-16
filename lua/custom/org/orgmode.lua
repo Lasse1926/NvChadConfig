@@ -1,6 +1,6 @@
 -- nvim-orgmode setup plus local tweaks.
--- Capture templates: lua/configs/org/capture.lua
--- File shortcuts / <leader>of picker: lua/configs/orgfiles.lua
+-- Capture templates: lua/custom/org/capture.lua
+-- File shortcuts / <leader>of picker: lua/custom/orgfiles.lua
 
 local M = {}
 
@@ -31,14 +31,14 @@ local function setup_buffer_keymaps()
     pattern = "org",
     callback = function(ev)
       -- <leader>oxp: checklist picker for the heading's properties
-      -- (lua/configs/org/property_picker.lua).
+      -- (lua/custom/org/property_picker.lua).
       vim.keymap.set("n", "<leader>oxp", function()
-        require("configs.org.property_picker").open()
+        require("custom.org.property_picker").open()
       end, { buffer = ev.buf, desc = "org edit properties" })
 
       -- TODO inserts that add an inactive date line like capture's %u
-      -- (lua/configs/org/insert.lua). Built-in oit/oiT are disabled in setup().
-      local insert = require "configs.org.insert"
+      -- (lua/custom/org/insert.lua). Built-in oit/oiT are disabled in setup().
+      local insert = require "custom.org.insert"
       vim.keymap.set("n", "<leader>oit", insert.todo, { buffer = ev.buf, desc = "org insert todo (with date)" })
       vim.keymap.set("n", "<leader>oiT", insert.todo_here, { buffer = ev.buf, desc = "org insert todo here (with date)" })
       vim.keymap.set("n", "<leader>oic", insert.child, { buffer = ev.buf, desc = "org insert child todo (with date)" })
@@ -145,7 +145,7 @@ function M.setup()
     -- Open files unfolded; folds still exist (za / zc / <Tab>).
     org_startup_folded = "showeverything",
     org_todo_keywords = { "TODO", "NEXT", "|", "DONE", "CANCELLED" },
-    org_capture_templates = require "configs.org.capture",
+    org_capture_templates = require "custom.org.capture",
     -- Replaced by buffer maps in setup_buffer_keymaps (configs/org/insert.lua).
     mappings = {
       org = {
@@ -174,9 +174,9 @@ function M.setup()
   setup_buffer_keymaps()
   setup_next_warning()
   setup_next_agenda_parent()
-  require("configs.org.todo_deps").setup()
-  require("configs.org.agenda_tree").setup()
-  require("configs.org.visuals").setup()
+  require("custom.org.todo_deps").setup()
+  require("custom.org.agenda_tree").setup()
+  require("custom.org.visuals").setup()
 
   vim.lsp.enable "org"
 end

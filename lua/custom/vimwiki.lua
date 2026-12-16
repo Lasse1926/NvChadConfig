@@ -2,24 +2,13 @@ local M = {}
 
 local wiki_path = vim.fn.expand("~/vimwiki")
 
-local function get_nvimtree_api()
-  local ok, api = pcall(require, "nvim-tree.api")
-  if ok then
-    return api
-  end
-end
-
 local function normalize(path)
   return vim.fs.normalize(path)
 end
 
+-- The snacks explorer follows the working directory on its own.
 local function set_root(path)
   vim.cmd("cd " .. path)
-
-  local api = get_nvimtree_api()
-  if api then
-    api.tree.change_root(path)
-  end
 end
 
 function M.open_wiki()
@@ -31,11 +20,6 @@ function M.open_project()
   local project_path = vim.fn.getcwd()
 
   set_root(project_path)
-
-  local api = get_nvimtree_api()
-  if api then
-    api.tree.reload()
-  end
 end
 
 function M.setup()
