@@ -35,6 +35,9 @@ return {
     -- Parser-based, works without a language server.
     { "<leader>ft", "<cmd>FzfLua treesitter<CR>", desc = "Find | Treesitter symbols" },
 
+    -- Searchable list of all keymaps (lua/custom/cheatsheet.lua)
+    { "<leader>ch", function() require("custom.cheatsheet").open() end, desc = "Keys | Cheatsheet" },
+
     -- Diff the current file against a picked file (lua/custom/filediff.lua)
     { "<leader>fd", "<cmd>DiffPick<CR>", desc = "File | Diff against picked file" },
   },
