@@ -25,6 +25,18 @@ local function setup_refile_default()
   end
 end
 
+-- Wrap fn so `.` repeats it: routes the call through a dummy operator (g@l),
+-- which Vim records as a change. Use with { expr = true }.
+local function repeatable(fn)
+  return function()
+    _G.__org_repeat_fn = function()
+      fn()
+    end
+    vim.go.operatorfunc = "v:lua.__org_repeat_fn"
+    return "g@l"
+  end
+end
+
 -- Buffer-local keymaps for org files.
 local function setup_buffer_keymaps()
   vim.api.nvim_create_autocmd("FileType", {
@@ -42,6 +54,11 @@ local function setup_buffer_keymaps()
       vim.keymap.set("n", "<leader>oit", insert.todo, { buffer = ev.buf, desc = "org insert todo (with date)" })
       vim.keymap.set("n", "<leader>oiT", insert.todo_here, { buffer = ev.buf, desc = "org insert todo here (with date)" })
       vim.keymap.set("n", "<leader>oic", insert.child, { buffer = ev.buf, desc = "org insert child todo (with date)" })
+
+      -- <leader>o$: archive subtree, dot-repeatable (built-in map disabled in setup()).
+      vim.keymap.set("n", "<leader>o$", repeatable(function()
+        require("orgmode").action "org_mappings.archive"
+      end), { buffer = ev.buf, expr = true, desc = "org archive subtree (dot-repeatable)" })
 
       -- Visual > / <: demote / promote every heading in the selection by one level
       -- (uses orgmode's own >> / << so body indentation is adjusted too).
@@ -151,6 +168,7 @@ function M.setup()
       org = {
         org_insert_todo_heading = false,
         org_insert_todo_heading_respect_content = false,
+        org_archive_subtree = false,
       },
     },
     org_agenda_custom_commands = {

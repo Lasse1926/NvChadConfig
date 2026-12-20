@@ -4,7 +4,30 @@ local map = vim.keymap.set
 
 -- General
 map("n", ";", ":", { desc = "Cmd | Enter command mode" })
-map("n", "<Esc>", "<cmd>noh<CR>", { desc = "General | Clear search highlight" })
+-- <Esc> also clears multicursors (Neovim's own clear key, CTRL-L, is used for
+-- window movement below). `gQ` brings the last cursors back.
+local mc_ns = vim.api.nvim_create_namespace "nvim.multicursor"
+local function has_multicursors()
+  return #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, { limit = 1 }) > 0
+end
+local function clear_multicursors()
+  vim.api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)
+end
+
+map("n", "<Esc>", function()
+  vim.cmd.nohlsearch()
+  clear_multicursors()
+end, { desc = "General | Clear search highlight and multicursors" })
+
+-- Visual: first <Esc> removes the cursors and keeps the selection,
+-- the next <Esc> leaves Visual mode as usual.
+map("x", "<Esc>", function()
+  if has_multicursors() then
+    clear_multicursors()
+  else
+    vim.api.nvim_feedkeys(vim.keycode "<Esc>", "n", false)
+  end
+end, { desc = "General | Clear multicursors, else leave Visual" })
 map("n", "<C-c>", "<Nop>", { desc = "Disable Ctrl-C" })
 
 -- Comment (built-in gc)
