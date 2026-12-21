@@ -50,8 +50,7 @@ return {
 
     picker = {
       sources = {
-        -- Show hidden and gitignored files in the sidebar (old nvim-tree had
-        -- git_ignored = false).
+        -- Show hidden and gitignored files in the sidebar.
         explorer = {
           hidden = true,
           ignored = true,

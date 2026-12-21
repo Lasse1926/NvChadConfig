@@ -2,8 +2,7 @@
 -- Mason: installs server and tool binaries and puts them on PATH.
 -- lazydev: teaches lua_ls about the Neovim API and your plugins.
 
--- Mason package names (not lspconfig names). clangd/ols/ncat/rust come from
--- elsewhere too, but clangd is pinned here so every machine gets one.
+-- Mason package names (not lspconfig names).
 local ensure_installed = {
   "lua-language-server",
   "clangd",

@@ -6,7 +6,6 @@ local M = {}
 
 -- Refile to a bare file ("personal.org") lands under the heading in that
 -- file that has the property `:REFILE_DEFAULT: t`, instead of top level.
--- Typing "personal.org/Some Heading" still works as before.
 local function setup_refile_default()
   local Capture = require "orgmode.capture"
   local get_destination = Capture.get_destination
@@ -163,7 +162,7 @@ function M.setup()
     org_startup_folded = "showeverything",
     org_todo_keywords = { "TODO", "NEXT", "|", "DONE", "CANCELLED" },
     org_capture_templates = require "custom.org.capture",
-    -- Replaced by buffer maps in setup_buffer_keymaps (configs/org/insert.lua).
+    -- Replaced by buffer maps in setup_buffer_keymaps (lua/custom/org/insert.lua).
     mappings = {
       org = {
         org_insert_todo_heading = false,
@@ -178,7 +177,7 @@ function M.setup()
           { type = "tags_todo", match = "/NEXT", org_agenda_overriding_header = "Next actions" },
         },
       },
-      -- Tree drawing/greying lives in configs/org/agenda_tree.lua (keys off the "T_" view id).
+      -- Tree drawing/greying lives in lua/custom/org/agenda_tree.lua (keys off the "T_" view id).
       T = {
         description = "Todo tree",
         types = {

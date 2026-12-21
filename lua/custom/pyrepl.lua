@@ -2,7 +2,6 @@ local M = {}
 
 local buf = nil
 
--- Same size/position NvChad's floating terminal used.
 local float = { row = 0.3, col = 0.25, width = 0.5, height = 0.4, border = "single" }
 
 local function float_opts()

@@ -6,7 +6,6 @@ local function normalize(path)
   return vim.fs.normalize(path)
 end
 
--- The snacks explorer follows the working directory on its own.
 local function set_root(path)
   vim.cmd("cd " .. path)
 end

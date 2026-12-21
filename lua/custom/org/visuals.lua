@@ -1,11 +1,10 @@
 -- Org heading visuals:
 --   * per-level heading colors + full-width tinted bars, built from the
 --     active colorscheme (bright text on a faint tint of that color)
---   * folded headings get a slightly stronger tint so you can tell them apart
+--   * folded headings get a slightly stronger tint
 --   * folds don't swallow the blank lines right before the next heading
 --   * [[url][text]] links render as "<icon> text" (web / file / heading icon)
 -- Wired up in: lua/custom/org/orgmode.lua (setup) and after/ftplugin/org.lua (attach)
--- Markdown (render-markdown) is intentionally NOT changed.
 
 local M = {}
 
@@ -97,8 +96,7 @@ local function set_highlights()
   end
   fold_part_groups = {}
 
-  -- Agenda cursor line: stronger than the theme's CursorLine so the row is
-  -- easy to follow from title to right-aligned tags.
+  -- Agenda cursor line: stronger than the theme's CursorLine.
   vim.api.nvim_set_hl(0, "OrgAgendaCursorLine", { bg = mix(p[LEVEL_COLORS[1]], base, AGENDA_CURSOR_MIX) })
 end
 
@@ -281,7 +279,6 @@ function M.setup()
     pattern = "orgagenda",
     callback = function()
       vim.wo.cursorline = true
-      -- NvChad sets cursorlineopt=number globally (only the number is lit).
       vim.wo.cursorlineopt = "both"
       vim.wo.winhighlight = "CursorLine:OrgAgendaCursorLine"
     end,

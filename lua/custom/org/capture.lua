@@ -1,4 +1,4 @@
--- Org capture templates (used by configs/org/orgmode.lua as org_capture_templates).
+-- Org capture templates (used by lua/custom/org/orgmode.lua as org_capture_templates).
 -- Key = the letter you press in the capture menu.
 
 return {

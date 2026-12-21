@@ -1,6 +1,6 @@
 -- Rust: rustaceanvim starts and configures rust-analyzer itself
 -- (do not add rust_analyzer to vim.lsp.enable). rust-analyzer comes from
--- rustup's default toolchain (currently nightly).
+-- rustup's default toolchain.
 --   :RustLsp runnables / testables / expandMacro / explainError / ...
 return {
   "mrcjkb/rustaceanvim",

@@ -1,5 +1,5 @@
 -- Completion: blink.cmp, with LuaSnip as the snippet engine.
--- Keys follow the old NvChad/nvim-cmp setup:
+-- Keys:
 --   <C-n>/<C-p> or <Tab>/<S-Tab>  next/prev item (Tab also jumps in snippets)
 --   <CR> accept   <C-y>/<C-Space> open/docs   <C-e> close   <C-d>/<C-f> scroll docs
 return {
@@ -19,8 +19,7 @@ return {
           paths = { vim.fn.stdpath "config" .. "/lua/lua_snippets" },
         }
 
-        -- Leaving insert mode ends the snippet, so <Tab> doesn't jump back
-        -- into an old one later (LuaSnip #258).
+        -- Leaving insert mode ends the snippet.
         vim.api.nvim_create_autocmd("InsertLeave", {
           callback = function()
             if ls.session.current_nodes[vim.api.nvim_get_current_buf()] and not ls.session.jump_active then
@@ -70,7 +69,7 @@ return {
     },
     fuzzy = {
       implementation = "prefer_rust_with_warning",
-      max_typos = 0, -- default allows 1 typo per 4 letters; too loose
+      max_typos = 0, -- no typos allowed
     },
   },
   opts_extend = { "sources.default" },

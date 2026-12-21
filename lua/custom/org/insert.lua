@@ -1,5 +1,5 @@
 -- Insert TODO headings that carry an inactive date line, like capture's "%u".
--- Mapped in configs/org/orgmode.lua: <leader>oit, <leader>oiT, <leader>oic (child).
+-- Mapped in lua/custom/org/orgmode.lua: <leader>oit, <leader>oiT, <leader>oic (child).
 
 local M = {}
 

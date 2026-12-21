@@ -13,7 +13,7 @@ return {
     end,
   },
 
-  -- Auto-close brackets and quotes (replaces nvim-autopairs).
+  -- Auto-close brackets and quotes.
   {
     "nvim-mini/mini.pairs",
     version = "*",

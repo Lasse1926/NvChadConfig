@@ -4,8 +4,7 @@ local map = vim.keymap.set
 
 -- General
 map("n", ";", ":", { desc = "Cmd | Enter command mode" })
--- <Esc> also clears multicursors (Neovim's own clear key, CTRL-L, is used for
--- window movement below). `gQ` brings the last cursors back.
+-- <Esc> also clears multicursors. `gQ` brings the last cursors back.
 local mc_ns = vim.api.nvim_create_namespace "nvim.multicursor"
 local function has_multicursors()
   return #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, { limit = 1 }) > 0

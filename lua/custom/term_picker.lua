@@ -16,7 +16,7 @@ local function collect()
   return result
 end
 
--- Same close key as the buffers picker (<C-d> in the telescope profile).
+-- <C-d> closes the terminal.
 local CLOSE_KEY = "ctrl-d"
 
 -- Rebuilt on every (re)load so closed terminals drop out of the list.
