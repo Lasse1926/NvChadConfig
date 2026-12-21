@@ -1,5 +1,5 @@
 -- Statusline: mini.statusline with a custom layout.
---   NORMAL │  main +2 ~1 │ path/to/file [+]   indexing 40%   E1 W2 │ lua_ls │ nvim │ 42:7
+--   NORMAL │  main +2 ~1 │ path/to/file [+]   indexing 40%   E1 W2 │ lua_ls │ nvim │ 42:7%4
 
 -- LSP progress ("indexing 40%"), shown in the middle while a server works.
 local progress = ""
@@ -66,7 +66,17 @@ return {
           local diff = (vim.b.gitsigns_status or "") ~= "" and sl.section_diff { trunc_width = 75 } or ""
           local diagnostics = sl.section_diagnostics { trunc_width = 75 }
           local filename = sl.section_filename { trunc_width = 140 }
-          local location = "%l:%v"
+          -- how far through the file: g = first line, G = last line, else 0-9 (tenths, rounded down)
+          local cur, last = vim.fn.line ".", vim.fn.line "$"
+          local pos
+          if cur == last then
+            pos = "G"
+          elseif cur == 1 then
+            pos = "g"
+          else
+            pos = tostring(math.min(9, math.floor(cur / last * 10)))
+          end
+          local location = "%l:%v%%" .. pos -- %% = literal %
 
           return sl.combine_groups {
             { hl = mode_hl, strings = { mode } },
