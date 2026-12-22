@@ -126,82 +126,8 @@ local function keyword_types()
   return types
 end
 
--- ------------------------------------------------------------------ folds ---
-
-function M.foldexpr(lnum)
-  local line = vim.fn.getline(lnum)
-  local level = heading_level(line)
-  if level then
-    return ">" .. level
-  end
-  if line:match "^%s*$" then
-    local last = vim.fn.line "$"
-    for j = lnum + 1, last do
-      local next_line = vim.fn.getline(j)
-      if not next_line:match "^%s*$" then
-        local next_level = heading_level(next_line)
-        return next_level and tostring(next_level - 1) or "="
-      end
-    end
-    return "0"
-  end
-  return "="
-end
-
-function M.foldtext()
-  local start, finish = vim.v.foldstart, vim.v.foldend
-  local line = vim.fn.getline(start)
-  local level = math.min(heading_level(line) or 1, 8)
-  local hl = "OrgHeadingFold" .. level
-  local chunks = {}
-  local function add(text, group)
-    if text ~= "" then
-      table.insert(chunks, { text, group })
-    end
-  end
-
-  -- "** TODO Title   :tag1:tag2:" -> stars | keyword | title | tags
-  local stars, rest = line:match "^(%*+%s*)(.*)$"
-  if not stars then
-    stars, rest = "", line
-  end
-  add(stars, hl)
-  local kw, after = rest:match "^(%u+)(%s.*)$"
-  if not kw then
-    kw, after = rest:match "^(%u+)$", ""
-  end
-  local kind = kw and keyword_types()[kw]
-  if kind then
-    add(kw, fold_part("@org.keyword." .. kind, level))
-    rest = after
-  end
-  local title, gap, tags = rest:match "^(.-)(%s+)(:[%w_@#%%:]+:)%s*$"
-  if tags then
-    add(title .. gap, hl)
-    add(tags, fold_part("@org.tag", level))
-  else
-    add(rest, hl)
-  end
-  local hidden = finish - start
-  add("  … " .. hidden .. (hidden == 1 and " line" or " lines"), hl)
-
-  local used = 0
-  for _, c in ipairs(chunks) do
-    used = used + vim.fn.strdisplaywidth(c[1])
-  end
-  local info = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1]
-  local width = vim.api.nvim_win_get_width(0) - (info and info.textoff or 0)
-  add(string.rep(" ", math.max(0, width - used)), hl)
-  return chunks
-end
-
--- ------------------------------------------------------------------ links ---
--- orgmode conceals "[[url][" and "]]" itself once conceallevel > 0, so
--- [[https://x.com][text]] shows as "text". We add an icon in front, same
--- icons as render-markdown (lua/custom/render_markdown.lua). The cursor
--- line shows the raw link (concealcursor is empty) and gets no icon.
-
-local link_ns = vim.api.nvim_create_namespace "org_link_icons"
+-- ------------------------------------------------------------- link icons ---
+-- Shared by render_links (open lines) and foldtext (folded headings).
 
 local LINK_WEB = "󰖟 "
 local LINK_FILE = "󰈙 "
@@ -235,6 +161,131 @@ local function link_icon(url)
   end
   return LINK_HEADING
 end
+
+-- ------------------------------------------------------------------ folds ---
+
+function M.foldexpr(lnum)
+  local line = vim.fn.getline(lnum)
+  local level = heading_level(line)
+  if level then
+    return ">" .. level
+  end
+  if line:match "^%s*$" then
+    local last = vim.fn.line "$"
+    for j = lnum + 1, last do
+      local next_line = vim.fn.getline(j)
+      if not next_line:match "^%s*$" then
+        local next_level = heading_level(next_line)
+        return next_level and tostring(next_level - 1) or "="
+      end
+    end
+    return "0"
+  end
+  return "="
+end
+
+-- Close the fold of every heading that has body text but no child headings.
+-- Parents stay open, so all headings remain visible.
+function M.fold_leaves(buf)
+  local win = vim.fn.bufwinid(buf)
+  if win == -1 then
+    return
+  end
+  vim.api.nvim_win_call(win, function()
+    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    for i, line in ipairs(lines) do
+      local level = heading_level(line)
+      if level then
+        local has_body = false
+        local j = i + 1
+        while j <= #lines and not heading_level(lines[j]) do
+          has_body = has_body or not lines[j]:match "^%s*$"
+          j = j + 1
+        end
+        local next_level = lines[j] and heading_level(lines[j])
+        -- Already closed: foldclose again would close the parent instead
+        -- (attach can run twice for one buffer).
+        if has_body and not (next_level and next_level > level) and vim.fn.foldclosed(i) == -1 then
+          pcall(vim.cmd, i .. "foldclose")
+        end
+      end
+    end
+  end)
+end
+
+function M.foldtext()
+  local start, finish = vim.v.foldstart, vim.v.foldend
+  local line = vim.fn.getline(start)
+  local level = math.min(heading_level(line) or 1, 8)
+  local hl = "OrgHeadingFold" .. level
+  local chunks = {}
+  local function add(text, group)
+    if text ~= "" then
+      table.insert(chunks, { text, group })
+    end
+  end
+
+  -- "** TODO Title   :tag1:tag2:" -> stars | keyword | title | tags
+  local stars, rest = line:match "^(%*+%s*)(.*)$"
+  if not stars then
+    stars, rest = "", line
+  end
+  add(stars, hl)
+  local kw, after = rest:match "^(%u+)(%s.*)$"
+  if not kw then
+    kw, after = rest:match "^(%u+)$", ""
+  end
+  local kind = kw and keyword_types()[kw]
+  if kind then
+    add(kw, fold_part("@org.keyword." .. kind, level))
+    rest = after
+  end
+  -- Links inside the title: "[[url][text]]" -> "<icon> text", like render_links.
+  local function add_title(text)
+    local init = 1
+    while true do
+      local s, e, url, desc = text:find("%[%[([^%]]+)%]%[([^%]]+)%]%]", init)
+      local s2, e2, url2 = text:find("%[%[([^%]]+)%]%]", init)
+      if s2 and (not s or s2 < s) then
+        s, e, url, desc = s2, e2, url2, url2
+      end
+      if not s then
+        break
+      end
+      add(text:sub(init, s - 1), hl)
+      add(link_icon(url) .. desc, fold_part("@org.hyperlink", level))
+      init = e + 1
+    end
+    add(text:sub(init), hl)
+  end
+
+  local title, gap, tags = rest:match "^(.-)(%s+)(:[%w_@#%%:]+:)%s*$"
+  if tags then
+    add_title(title .. gap)
+    add(tags, fold_part("@org.tag", level))
+  else
+    add_title(rest)
+  end
+  local hidden = finish - start
+  add("  … " .. hidden .. (hidden == 1 and " line" or " lines"), hl)
+
+  local used = 0
+  for _, c in ipairs(chunks) do
+    used = used + vim.fn.strdisplaywidth(c[1])
+  end
+  local info = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1]
+  local width = vim.api.nvim_win_get_width(0) - (info and info.textoff or 0)
+  add(string.rep(" ", math.max(0, width - used)), hl)
+  return chunks
+end
+
+-- ------------------------------------------------------------------ links ---
+-- orgmode conceals "[[url][" and "]]" itself once conceallevel > 0, so
+-- [[https://x.com][text]] shows as "text". We add an icon in front, same
+-- icons as render-markdown (lua/custom/render_markdown.lua). The cursor
+-- line shows the raw link (concealcursor is empty) and gets no icon.
+
+local link_ns = vim.api.nvim_create_namespace "org_link_icons"
 
 local function render_links(buf)
   if not vim.api.nvim_buf_is_valid(buf) then
@@ -307,6 +358,10 @@ end
 function M.attach()
   vim.opt_local.foldexpr = "v:lua.require'custom.org.visuals'.foldexpr(v:lnum)"
   vim.opt_local.foldtext = "v:lua.require'custom.org.visuals'.foldtext()"
+  local fold_buf = vim.api.nvim_get_current_buf()
+  vim.schedule(function()
+    M.fold_leaves(fold_buf)
+  end)
 
   -- Links: hide brackets/url (orgmode's conceal), raw on the cursor line.
   vim.opt_local.conceallevel = 2

@@ -4,21 +4,36 @@
 
 local M = {}
 
--- Refile to a bare file ("personal.org") lands under the heading in that
--- file that has the property `:REFILE_DEFAULT: t`, instead of top level.
+-- `:REFILE_DEFAULT: t` redirects a refile one level down:
+--   "personal.org"       -> the level-1 heading with the property
+--   "personal.org/Foo"   -> the direct child of Foo with the property
+-- No match: lands where it would have anyway.
 local function setup_refile_default()
   local Capture = require "orgmode.capture"
   local get_destination = Capture.get_destination
+
+  local function find_default(headlines)
+    for _, headline in ipairs(headlines) do
+      if headline:get_property("REFILE_DEFAULT", false) then
+        return headline
+      end
+    end
+  end
+
   function Capture:get_destination()
     return get_destination(self):next(function(dest)
-      if dest and dest.file and not dest.headline then
-        for _, headline in ipairs(dest.file:get_headlines()) do
-          if headline:get_property("REFILE_DEFAULT", false) then
-            dest.headline = headline
-            break
-          end
-        end
+      if not (dest and dest.file) then
+        return dest
       end
+      local candidates
+      if dest.headline then
+        candidates = dest.headline:get_child_headlines()
+      else
+        candidates = vim.tbl_filter(function(h)
+          return h:get_level() == 1
+        end, dest.file:get_headlines())
+      end
+      dest.headline = find_default(candidates) or dest.headline
       return dest
     end)
   end
@@ -158,8 +173,11 @@ function M.setup()
   require("orgmode").setup {
     org_agenda_files = "~/orgfiles/**/*",
     org_default_notes_file = "~/orgfiles/refile.org",
-    -- Open files unfolded; folds still exist (za / zc / <Tab>).
+    -- Open files unfolded; visuals.attach() then folds only leaf headings
+    -- (no child headings), so every heading stays visible.
     org_startup_folded = "showeverything",
+    -- Virtual indent: body text shifts under its heading (file unchanged).
+    org_startup_indented = true,
     org_todo_keywords = { "TODO", "NEXT", "|", "DONE", "CANCELLED" },
     org_capture_templates = require "custom.org.capture",
     -- Replaced by buffer maps in setup_buffer_keymaps (lua/custom/org/insert.lua).
