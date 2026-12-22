@@ -20,5 +20,9 @@ return {
     "dhruvasagar/vim-table-mode",
     cmd = { "TableModeToggle", "TableModeEnable", "Tableize" },
     keys = { { "<leader>tm", desc = "Table mode | Toggle" } }, -- plugin's own default map
+    init = function()
+      -- || in a table body gives |===|===|, see lua/custom/table_rows.lua
+      vim.g.table_mode_fillchar = "="
+    end,
   },
 }

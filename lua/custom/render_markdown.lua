@@ -516,6 +516,9 @@ require('render-markdown').setup({
         -- | padded  | raw + cells are padded to maximum visual width for each column             |
         -- | trimmed | padded except empty space is subtracted from visual width calculation      |
         cell = 'padded',
+        -- Draw a horizontal line between every body row.
+        -- Off: separators are typed as |===|===| rows (lua/custom/table_rows.lua).
+        grid = false,
         -- Adjust the computed width of table cells using custom logic.
         cell_offset = function()
             return 0

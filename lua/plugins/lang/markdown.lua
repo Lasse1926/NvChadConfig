@@ -7,6 +7,11 @@ return {
     dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-mini/mini.icons" },
     config = function()
       require "custom.render_markdown"
+      -- |===|===| rows as separators; :TableToBr joins multi-line cells with <br>
+      require("custom.table_rows").setup_render()
+      vim.api.nvim_create_user_command("TableToBr", function()
+        require("custom.table_rows").to_br()
+      end, { desc = "Table | Join multi-line cells with <br> for export" })
     end,
   },
 
